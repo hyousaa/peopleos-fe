@@ -22,3 +22,34 @@ jobs:
       - run: npm run build
       - name: Build image
         run: docker build -t peopleos-web .
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: peopleos-fe
+      - uses: actions/checkout@v4
+        with:
+          repository: hyousaa/peopleos-be
+          path: peopleos-be
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: peopleos-fe/package-lock.json
+      - run: npm ci
+        working-directory: peopleos-fe
+      - run: npx playwright install --with-deps chromium
+        working-directory: peopleos-fe
+      - run: SEED_PASSWORD=demo-pass-123 docker compose up -d --build
+        working-directory: peopleos-be
+      - run: npx playwright test
+        working-directory: peopleos-fe
+        env:
+          E2E_BASE_URL: http://localhost:8080
+          E2E_PASSWORD: demo-pass-123
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+        working-directory: peopleos-be

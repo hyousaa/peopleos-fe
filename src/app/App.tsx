@@ -6,9 +6,15 @@ import { authRepository } from "../features/auth/api";
 import { LoginPage } from "../features/auth/LoginPage";
 import { useSession } from "../features/auth/useSession";
 import { PendingApprovalsPage } from "../features/approvals/PendingApprovalsPage";
+import { AuditPage } from "../features/audit/AuditPage";
+import { DashboardPage } from "../features/dashboard/DashboardPage";
+import { EmployeeDetailPage } from "../features/employees/EmployeeDetailPage";
+import { EmployeeDirectoryPage } from "../features/employees/EmployeeDirectoryPage";
+import { LeavePage } from "../features/leave/LeavePage";
 import { RequestDetailPage } from "../features/requests/RequestDetailPage";
 import { WorkflowConfigPage } from "../features/workflows/WorkflowConfigPage";
 import { EmptyState, Loading, PlaceholderPage } from "../shared/components";
+
 
 const railItems = [
   { to: "/approvals", label: "Approvals" },
@@ -51,10 +57,11 @@ export function App() {
         <Route path="/approvals" element={<PendingApprovalsPage />} />
         <Route path="/requests/:id" element={<RequestDetailPage />} />
         <Route path="/workflows" element={<WorkflowConfigPage />} />
-        <Route path="/dashboard" element={<PlaceholderPage title="Dashboard" />} />
-        <Route path="/employees" element={<PlaceholderPage title="Employees" />} />
-        <Route path="/leave" element={<PlaceholderPage title="Leave" />} />
-        <Route path="/audit" element={<PlaceholderPage title="Audit" />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/employees" element={<EmployeeDirectoryPage />} />
+        <Route path="/employees/:id" element={<EmployeeDetailPage />} />
+        <Route path="/leave" element={<LeavePage />} />
+        <Route path="/audit" element={<AuditPage />} />
         <Route path="/roles" element={<PlaceholderPage title="Roles & permissions" />} />
         <Route
           path="*"

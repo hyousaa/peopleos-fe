@@ -1,0 +1,116 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import type { ReactNode } from "react";
+
+import { authRepository } from "../features/auth/api";
+import { LoginPage } from "../features/auth/LoginPage";
+import { useSession } from "../features/auth/useSession";
+import { PendingApprovalsPage } from "../features/approvals/PendingApprovalsPage";
+import { RequestDetailPage } from "../features/requests/RequestDetailPage";
+import { WorkflowConfigPage } from "../features/workflows/WorkflowConfigPage";
+import { EmptyState, Loading, PlaceholderPage } from "../shared/components";
+
+const railItems = [
+  { to: "/approvals", label: "Approvals" },
+  { to: "/workflows", label: "Workflows" },
+  { to: "/dashboard", label: "Dashboard" },
+  { to: "/employees", label: "Employees" },
+  { to: "/leave", label: "Leave" },
+  { to: "/audit", label: "Audit" },
+  { to: "/roles", label: "Roles" },
+];
+
+export function App() {
+  const location = useLocation();
+  const session = useSession();
+
+  if (session.isLoading) {
+    return (
+      <main className="centered">
+        <Loading label="Checking session" />
+      </main>
+    );
+  }
+
+  const authed = session.data !== undefined;
+
+  if (!authed && location.pathname !== "/login") {
+    return <Navigate to="/login" replace />;
+  }
+  if (authed && location.pathname === "/login") {
+    return <Navigate to="/approvals" replace />;
+  }
+  if (!authed) {
+    return <LoginPage />;
+  }
+
+  return (
+    <Shell email={session.data!.email} roles={session.data!.roles.map((role) => role.name)}>
+      <Routes>
+        <Route path="/" element={<Navigate to="/approvals" replace />} />
+        <Route path="/approvals" element={<PendingApprovalsPage />} />
+        <Route path="/requests/:id" element={<RequestDetailPage />} />
+        <Route path="/workflows" element={<WorkflowConfigPage />} />
+        <Route path="/dashboard" element={<PlaceholderPage title="Dashboard" />} />
+        <Route path="/employees" element={<PlaceholderPage title="Employees" />} />
+        <Route path="/leave" element={<PlaceholderPage title="Leave" />} />
+        <Route path="/audit" element={<PlaceholderPage title="Audit" />} />
+        <Route path="/roles" element={<PlaceholderPage title="Roles & permissions" />} />
+        <Route
+          path="*"
+          element={<EmptyState title="Page not found" detail="The path does not match a screen in this work item." />}
+        />
+      </Routes>
+    </Shell>
+  );
+}
+
+function Shell({ email, roles, children }: { email: string; roles: string[]; children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const logout = useMutation({
+    mutationFn: authRepository.logout,
+    onSuccess: async () => {
+      queryClient.clear();
+    },
+  });
+
+  return (
+    <div className="app-shell">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <nav className="rail" aria-label="Main">
+        <p className="rail-brand">PeopleOS</p>
+        <ul>
+          {railItems.map((item) => (
+            <li key={item.to}>
+              <NavLink
+                to={item.to}
+                className={({ isActive }) => (isActive ? "rail-link rail-link-active" : "rail-link")}
+              >
+                <span className="rail-label">{item.label}</span>
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="workspace">
+        <header className="topbar">
+          <span className="muted">R1 demo</span>
+          <div className="user-menu">
+            <span>
+              {email}
+              {roles.length > 0 ? <span className="muted"> · {roles.join(", ")}</span> : null}
+            </span>
+            <button className="button button-quiet" type="button" onClick={() => logout.mutate()} disabled={logout.isPending}>
+              Sign out
+            </button>
+          </div>
+        </header>
+        <main id="main" className="content">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -3,11 +3,20 @@ import { expect, type Page } from "@playwright/test";
 export const password = process.env.E2E_PASSWORD ?? "demo-pass-123";
 
 export async function login(page: Page, email: string) {
+  await page.request.post("/api/v1/auth/logout").catch(() => undefined);
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel(/Password/).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Pending approvals" })).toBeVisible();
+}
+
+export async function approve(page: Page, taskId: string) {
+  const [response] = await Promise.all([
+    page.waitForResponse((res) => res.url().includes(`/approvals/${taskId}/approve`)),
+    page.getByRole("button", { name: "Approve request" }).click(),
+  ]);
+  expect(response.ok(), "approval response").toBeTruthy();
 }
 
 export async function pendingFor(page: Page, instanceId: string) {

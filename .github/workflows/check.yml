@@ -25,6 +25,23 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: peopleos
+          POSTGRES_PASSWORD: peopleos_dev
+          POSTGRES_DB: peopleos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U peopleos"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://peopleos:peopleos_dev@localhost:5432/peopleos?sslmode=disable
+      SEED_PASSWORD: demo-pass-123
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,6 +50,36 @@ jobs:
         with:
           repository: hyousaa/peopleos-be
           path: peopleos-be
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: peopleos-be/go.mod
+          cache-dependency-path: peopleos-be/go.sum
+      - name: Prepare database
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f peopleos-be/docker/postgres/init/01-init.sql
+      - name: Build backend binaries
+        working-directory: peopleos-be
+        run: |
+          go build -o /tmp/peopleos-api ./cmd/api
+          go build -o /tmp/peopleos-migrate ./cmd/migrate
+          go build -o /tmp/peopleos-seed ./cmd/seed
+      - name: Migrate and seed
+        run: |
+          /tmp/peopleos-migrate up
+          /tmp/peopleos-seed
+      - name: Start API
+        env:
+          APP_ENV: demo
+          HTTP_ADDR: :8080
+          COOKIE_SECURE: "false"
+        run: |
+          /tmp/peopleos-api > /tmp/peopleos-api.log 2>&1 &
+          echo $! > /tmp/peopleos-api.pid
+          for _ in $(seq 1 30); do
+            curl -fsS http://localhost:8080/readyz >/dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          cat /tmp/peopleos-api.log
+          exit 1
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -40,16 +87,34 @@ jobs:
           cache-dependency-path: peopleos-fe/package-lock.json
       - run: npm ci
         working-directory: peopleos-fe
+      - run: npm run build
+        working-directory: peopleos-fe
+      - name: Start web preview
+        working-directory: peopleos-fe
+        run: |
+          npx vite preview --port 4173 --strictPort > /tmp/peopleos-web.log 2>&1 &
+          echo $! > /tmp/peopleos-web.pid
+          for _ in $(seq 1 30); do
+            curl -fsS http://localhost:4173/readyz >/dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          cat /tmp/peopleos-web.log
+          exit 1
       - run: npx playwright install --with-deps chromium
         working-directory: peopleos-fe
-      - run: SEED_PASSWORD=demo-pass-123 docker compose up -d --build
-        working-directory: peopleos-be
       - run: npx playwright test
         working-directory: peopleos-fe
         env:
-          E2E_BASE_URL: http://localhost:8080
+          E2E_BASE_URL: http://localhost:4173
           E2E_PASSWORD: demo-pass-123
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: peopleos-fe/playwright-report
+          if-no-files-found: ignore
       - name: Tear down
         if: always()
-        run: docker compose down -v
-        working-directory: peopleos-be
+        run: |
+          [ -f /tmp/peopleos-api.pid ] && kill "$(cat /tmp/peopleos-api.pid)" 2>/dev/null || true
+          [ -f /tmp/peopleos-web.pid ] && kill "$(cat /tmp/peopleos-web.pid)" 2>/dev/null || true

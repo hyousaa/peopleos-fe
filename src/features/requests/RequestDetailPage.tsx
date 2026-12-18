@@ -17,6 +17,7 @@ export function RequestDetailPage() {
   const [reason, setReason] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<string | null>(null);
+  const [decided, setDecided] = useState(false);
 
   const detail = useQuery({
     queryKey: ["request", id],
@@ -40,6 +41,7 @@ export function RequestDetailPage() {
       setActionError(null);
       setConflict(null);
       setReason("");
+      setDecided(true);
       await refresh();
     },
     onError: async (cause) => {
@@ -70,7 +72,7 @@ export function RequestDetailPage() {
 
   const { request, history } = detail.data;
   const terminal = ["approved", "rejected", "cancelled"].includes(request.status);
-  const canDecide = !terminal && taskId !== null;
+  const canDecide = !terminal && taskId !== null && !decided;
 
   return (
     <section>
@@ -133,7 +135,9 @@ export function RequestDetailPage() {
             <p className="muted">
               {terminal
                 ? `This request is ${request.status}. Corrections require a new request.`
-                : "Open this request from your pending approvals to decide."}
+                : decided
+                  ? "Decision recorded for this step."
+                  : "Open this request from your pending approvals to decide."}
             </p>
           ) : (
             <>

@@ -706,3 +706,77 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+/* Roles and notifications */
+.role-list,
+.notification-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.role-entry {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.role-entry-active {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+}
+
+.matrix .perm {
+  display: inline-block;
+  margin: 0 var(--space-2) var(--space-1) 0;
+  color: var(--text-muted);
+}
+
+.matrix .perm-on {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.notification {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  background: var(--surface);
+}
+
+.notification-unread {
+  border-left: 3px solid var(--accent);
+}
+
+.notification-kind {
+  font-weight: 600;
+  margin: 0;
+}
+
+.bell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  text-decoration: none;
+  color: var(--text);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+}
+
+.bell-count {
+  font-weight: 600;
+}

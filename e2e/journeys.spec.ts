@@ -108,6 +108,14 @@ test("J4 leave approval debits the balance once", async ({ page }) => {
   };
   const remaining = after.data.find((item) => item.name === "Annual")!.remaining;
   expect(remaining).toBe(before - 5);
+
+  const notifications = (await (await page.request.get("/api/v1/notifications")).json()) as {
+    data: Array<{ id: string; kind: string; read_at: string | null }>;
+  };
+  const unread = notifications.data.find((item) => item.kind === "request_approved" && item.read_at === null);
+  expect(unread, "an unread approval notification").toBeTruthy();
+  const marked = await page.request.patch(`/api/v1/notifications/${unread!.id}`, { data: {} });
+  expect(marked.status()).toBe(204);
 });
 
 test("J5 auditor reconstructs one approval event", async ({ page }) => {

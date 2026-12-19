@@ -11,9 +11,14 @@ import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { EmployeeDetailPage } from "../features/employees/EmployeeDetailPage";
 import { EmployeeDirectoryPage } from "../features/employees/EmployeeDirectoryPage";
 import { LeavePage } from "../features/leave/LeavePage";
+import { NotificationsPage } from "../features/notifications/NotificationsPage";
+import { notificationRepository } from "../features/notifications/api";
 import { RequestDetailPage } from "../features/requests/RequestDetailPage";
+import { RolesPage } from "../features/roles/RolesPage";
 import { WorkflowConfigPage } from "../features/workflows/WorkflowConfigPage";
-import { EmptyState, Loading, PlaceholderPage } from "../shared/components";
+import { EmptyState, Loading } from "../shared/components";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 
 
 const railItems = [
@@ -62,13 +67,29 @@ export function App() {
         <Route path="/employees/:id" element={<EmployeeDetailPage />} />
         <Route path="/leave" element={<LeavePage />} />
         <Route path="/audit" element={<AuditPage />} />
-        <Route path="/roles" element={<PlaceholderPage title="Roles & permissions" />} />
+        <Route path="/roles" element={<RolesPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route
           path="*"
           element={<EmptyState title="Page not found" detail="The path does not match a screen in this work item." />}
         />
       </Routes>
     </Shell>
+  );
+}
+
+function NotificationBell() {
+  const notifications = useQuery({
+    queryKey: ["notifications"],
+    queryFn: () => notificationRepository.list(),
+    refetchOnWindowFocus: true,
+  });
+  const unread = (notifications.data?.data ?? []).filter((item) => item.read_at === null).length;
+  return (
+    <Link className="bell" to="/notifications" aria-label={`Notifications, ${unread} unread`}>
+      <span aria-hidden="true">🔔</span>
+      <span className="bell-count">{unread}</span>
+    </Link>
   );
 }
 
@@ -105,6 +126,7 @@ function Shell({ email, roles, children }: { email: string; roles: string[]; chi
         <header className="topbar">
           <span className="muted">R1 demo</span>
           <div className="user-menu">
+            <NotificationBell />
             <span>
               {email}
               {roles.length > 0 ? <span className="muted"> · {roles.join(", ")}</span> : null}

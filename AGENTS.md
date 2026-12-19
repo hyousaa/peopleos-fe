@@ -66,6 +66,25 @@ Feature layering rules are in [`src/AGENTS.md`](src/AGENTS.md).
 - Do not claim WCAG conformance. axe checks plus a manual keyboard pass are recorded, no more.
 - Changes must stay within the cited work item; do not redesign screens that the work item did not touch.
 
+## Skills to use
+
+Skills live in `~/.agents/skills/<name>/SKILL.md`. Load only the skill that matches the situation; these rows are required when the situation applies.
+
+| Situation | Skill |
+|---|---|
+| Building or changing any screen or component | `frontend-ui-engineering` |
+| Reviewing UI or checking accessibility | `web-design-guidelines` |
+| React state, data fetching, rendering or bundle performance | `vercel-react-best-practices` |
+| Writing or fixing Playwright journeys | `playwright-best-practices` |
+| Driving a real browser to debug the running app | `webapp-testing` |
+| Any client logic or state change that needs a test first | `test-driven-development` |
+| A bug, flaky test or unexpected UI behaviour | `systematic-debugging` |
+| Before claiming work complete or merging | `verification-before-completion`, `code-review-and-quality` |
+| Session handling, input rendering or dependency risk | `security-and-hardening` |
+| A new visual direction rather than an existing screen | `frontend-design` |
+
+Do not load every skill for one change. When none fits, follow the DPP screen contract and the SDF work item; do not invent product behaviour.
+
 ## Context loading strategy
 
 1. Read this file.

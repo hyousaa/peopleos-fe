@@ -71,6 +71,7 @@ jobs:
           APP_ENV: demo
           HTTP_ADDR: :8080
           COOKIE_SECURE: "false"
+          RATE_BURST: "120"
         run: |
           /tmp/peopleos-api > /tmp/peopleos-api.log 2>&1 &
           echo $! > /tmp/peopleos-api.pid

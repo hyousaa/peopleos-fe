@@ -1,4 +1,4 @@
-import { api } from "../../shared/api";
+import { api, apiBaseUrl } from "../../shared/api";
 
 export interface AuditEvent {
   id: string;
@@ -14,6 +14,7 @@ export interface AuditEvent {
 }
 
 export const auditRepository = {
+  verify: () => api<{ checked: number; ok: boolean; broken_at: string | null }>("/audit-logs/verify"),
   list: (params: { action?: string; entityType?: string; page?: number; perPage?: number }) => {
     const search = new URLSearchParams();
     if (params.action) search.set("action", params.action);
@@ -23,5 +24,12 @@ export const auditRepository = {
     return api<{ data: AuditEvent[]; meta: { page: number; per_page: number; total: number } }>(
       `/audit-logs?${search.toString()}`,
     );
+  },
+  exportCsv: async () => {
+    const response = await fetch(`${apiBaseUrl}/audit-logs/export`, { credentials: "include" });
+    if (!response.ok) {
+      throw new Error("Could not export the audit log");
+    }
+    return { blob: await response.blob(), checksum: response.headers.get("X-Content-SHA256") ?? "" };
   },
 };

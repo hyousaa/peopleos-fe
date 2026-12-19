@@ -23,7 +23,7 @@ export class ApiError extends Error {
   }
 }
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
+export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -33,7 +33,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}${path}`, {
+    response = await fetch(`${apiBaseUrl}${path}`, {
       ...init,
       headers,
       credentials: "include",

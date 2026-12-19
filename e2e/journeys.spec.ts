@@ -33,6 +33,9 @@ test("J2 onboarding reaches approved through two levels", async ({ page }) => {
   expect(created.status()).toBe(201);
   const instance = (await created.json()) as { id: string };
 
+  await page.goto("/requests");
+  await expect(page.getByRole("cell", { name: "In review" }).first()).toBeVisible();
+
   await login(page, "manager@acme.test");
   const first = await pendingFor(page, instance.id);
   await page.goto(`/requests/${instance.id}?task=${first.id}`);

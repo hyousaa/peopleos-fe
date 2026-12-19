@@ -1,16 +1,34 @@
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { EmptyState, ErrorBanner, Loading, StatusPill } from "../../shared/components";
 
 import { roleRepository } from "./api";
 
 export function RolesPage() {
+  const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string[]>([]);
+  const [message, setMessage] = useState<string | null>(null);
+
   const roles = useQuery({ queryKey: ["roles"], queryFn: roleRepository.list });
   const catalogue = useQuery({ queryKey: ["permission-catalogue"], queryFn: roleRepository.catalogue });
 
   const selected = roles.data?.data.find((role) => role.id === selectedId) ?? roles.data?.data[0];
+  const editable = selected !== undefined && !selected.is_system;
+
+  useEffect(() => {
+    setDraft(selected ? [...selected.permissions] : []);
+  }, [selected?.id, selected?.permissions]);
+
+  const save = useMutation({
+    mutationFn: () => roleRepository.updatePermissions(selected!.id, draft),
+    onSuccess: async () => {
+      setMessage("Permissions saved.");
+      await queryClient.invalidateQueries({ queryKey: ["roles"] });
+    },
+    onError: (cause) => setMessage(cause instanceof Error ? cause.message : "Could not save permissions"),
+  });
 
   const grouped = useMemo(() => {
     const groups = new Map<string, Array<{ key: string; action: string }>>();
@@ -22,13 +40,19 @@ export function RolesPage() {
     return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b));
   }, [catalogue.data]);
 
+  function toggle(key: string) {
+    setMessage(null);
+    setDraft((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]));
+  }
+
   return (
     <section>
       <header className="page-header">
         <div>
           <h1>Roles &amp; permissions</h1>
           <p className="muted">
-            Read-only in R1. Role changes are available through the API; the matrix editor is a later work item.
+            Edit a non-system role’s permissions; system roles are managed by the seed. Removing a permission can lock a
+            user out — the demo restores it by reseeding.
           </p>
         </div>
       </header>
@@ -48,34 +72,48 @@ export function RolesPage() {
         <div className="detail-grid">
           <section className="panel" aria-labelledby="role-matrix-title">
             <h2 id="role-matrix-title">Permission matrix — {selected?.name}</h2>
+            {message ? <p className="conflict-banner" role="status">{message}</p> : null}
             {catalogue.isLoading ? <Loading label="Loading permissions" /> : null}
             {catalogue.isError ? <ErrorBanner message="Could not load the permission catalogue" /> : null}
             {selected ? (
-              <table className="data-table matrix">
-                <thead>
-                  <tr>
-                    <th scope="col">Resource</th>
-                    <th scope="col">Granted actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {grouped.map(([resource, actions]) => (
-                    <tr key={resource}>
-                      <th scope="row">{resource}</th>
-                      <td>
-                        {actions.map((action) => {
-                          const granted = selected.permissions.includes(action.key);
-                          return (
-                            <span key={action.key} className={granted ? "perm perm-on" : "perm"}>
-                              <span aria-hidden="true">{granted ? "✓" : "—"}</span> {action.action}
-                            </span>
-                          );
-                        })}
-                      </td>
+              <>
+                <table className="data-table matrix">
+                  <thead>
+                    <tr>
+                      <th scope="col">Resource</th>
+                      <th scope="col">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {grouped.map(([resource, actions]) => (
+                      <tr key={resource}>
+                        <th scope="row">{resource}</th>
+                        <td>
+                          {actions.map((action) => (
+                            <label key={action.key} className="perm">
+                              <input
+                                type="checkbox"
+                                aria-label={`${resource} ${action.action}`}
+                                checked={draft.includes(action.key)}
+                                disabled={!editable}
+                                onChange={() => toggle(action.key)}
+                              />{" "}
+                              {action.action}
+                            </label>
+                          ))}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {selected.is_system ? (
+                  <p className="muted">System role — managed by the seed; read-only here.</p>
+                ) : (
+                  <button className="button" type="button" onClick={() => save.mutate()} disabled={save.isPending}>
+                    {save.isPending ? "Saving…" : "Save permissions"}
+                  </button>
+                )}
+              </>
             ) : null}
           </section>
 

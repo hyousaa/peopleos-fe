@@ -10,6 +10,8 @@ export function AuditPage() {
   const [entityType, setEntityType] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<AuditEvent | null>(null);
+  const [chain, setChain] = useState<string | null>(null);
+  const [checksum, setChecksum] = useState<string | null>(null);
 
   const events = useQuery({
     queryKey: ["audit", action, entityType, page],
@@ -28,6 +30,40 @@ export function AuditPage() {
           <p className="muted">Append-only. There is no edit or delete action in this interface.</p>
         </div>
         <div className="filters">
+          <button
+            className="button button-quiet"
+            type="button"
+            onClick={async () => {
+              try {
+                const result = await auditRepository.verify();
+                setChain(result.ok ? `Chain OK (${result.checked} entries)` : `Chain broken at ${result.broken_at}`);
+              } catch {
+                setChain("Could not verify the chain");
+              }
+            }}
+          >
+            Verify chain
+          </button>
+          <button
+            className="button button-quiet"
+            type="button"
+            onClick={async () => {
+              try {
+                const { blob, checksum } = await auditRepository.exportCsv();
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "audit-log.csv";
+                link.click();
+                URL.revokeObjectURL(url);
+                setChecksum(checksum);
+              } catch {
+                setChain("Could not export the audit log");
+              }
+            }}
+          >
+            Export CSV
+          </button>
           <label className="inline-field">
             Action
             <input
@@ -53,6 +89,8 @@ export function AuditPage() {
         </div>
       </header>
 
+      {chain ? <p className="muted" role="status">{chain}</p> : null}
+      {checksum ? <p className="muted mono">Exported checksum: {checksum}</p> : null}
       {events.isLoading ? <Loading label="Loading audit events" /> : null}
       {events.isError ? (
         <ErrorBanner

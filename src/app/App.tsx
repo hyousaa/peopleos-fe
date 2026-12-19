@@ -14,6 +14,7 @@ import { LeavePage } from "../features/leave/LeavePage";
 import { NotificationsPage } from "../features/notifications/NotificationsPage";
 import { notificationRepository } from "../features/notifications/api";
 import { RequestDetailPage } from "../features/requests/RequestDetailPage";
+import { RequestListPage } from "../features/requests/RequestListPage";
 import { RolesPage } from "../features/roles/RolesPage";
 import { WorkflowConfigPage } from "../features/workflows/WorkflowConfigPage";
 import { EmptyState, Loading } from "../shared/components";
@@ -23,6 +24,7 @@ import { Link } from "react-router-dom";
 
 const railItems = [
   { to: "/approvals", label: "Approvals" },
+  { to: "/requests", label: "Requests" },
   { to: "/workflows", label: "Workflows" },
   { to: "/dashboard", label: "Dashboard" },
   { to: "/employees", label: "Employees" },
@@ -60,6 +62,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/approvals" replace />} />
         <Route path="/approvals" element={<PendingApprovalsPage />} />
+        <Route path="/requests" element={<RequestListPage />} />
         <Route path="/requests/:id" element={<RequestDetailPage />} />
         <Route path="/workflows" element={<WorkflowConfigPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />

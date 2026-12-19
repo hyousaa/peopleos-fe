@@ -25,5 +25,14 @@ export interface RequestDetail {
 }
 
 export const requestRepository = {
+  list: (params: { status?: string; requestType?: string; page?: number }) => {
+    const search = new URLSearchParams();
+    if (params.status) search.set("status", params.status);
+    if (params.requestType) search.set("request_type", params.requestType);
+    search.set("page", String(params.page ?? 1));
+    return api<{ data: RequestInstance[]; meta: { page: number; per_page: number; total: number } }>(
+      `/workflows/requests?${search.toString()}`,
+    );
+  },
   detail: (id: string) => api<RequestDetail>(`/workflows/requests/${id}`),
 };

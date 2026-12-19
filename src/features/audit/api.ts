@@ -14,7 +14,7 @@ export interface AuditEvent {
 }
 
 export const auditRepository = {
-  verify: () => api<{ checked: number; ok: boolean; broken_at: string | null }>("/audit-logs/verify"),
+  verify: () => api<{ checked: number; unchained: number; ok: boolean; broken_at: string | null }>("/audit-logs/verify"),
   list: (params: { action?: string; entityType?: string; page?: number; perPage?: number }) => {
     const search = new URLSearchParams();
     if (params.action) search.set("action", params.action);

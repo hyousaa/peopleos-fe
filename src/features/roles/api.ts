@@ -17,7 +17,15 @@ export interface PermissionCatalogueItem {
 }
 
 export const roleRepository = {
-  list: () => api<{ data: RoleAccess[] }>("/roles"),
+  list: async () => {
+    const response = await api<{ data: RoleAccess[] }>("/roles");
+    return { data: response.data.map((role) => ({ ...role, permissions: role.permissions ?? [] })) };
+  },
+  create: (name: string, scope: string) =>
+    api<RoleAccess>("/roles", { method: "POST", body: JSON.stringify({ name, scope }) }),
+  update: (id: string, patch: { name?: string; is_active?: boolean }) =>
+    api<RoleAccess>(`/roles/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  remove: (id: string) => api<void>(`/roles/${id}`, { method: "DELETE" }),
   updatePermissions: (id: string, permissions: string[]) =>
     api<{ role: unknown; permissions: string[] }>(`/roles/${id}/permissions`, {
       method: "PUT",

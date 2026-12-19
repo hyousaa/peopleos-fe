@@ -36,7 +36,7 @@ export function AuditPage() {
             onClick={async () => {
               try {
                 const result = await auditRepository.verify();
-                setChain(result.ok ? `Chain OK (${result.checked} entries)` : `Chain broken at ${result.broken_at}`);
+                setChain(result.ok ? `Chain OK (${result.checked} entries${result.unchained > 0 ? `, ${result.unchained} predate the chain` : ""})` : `Chain broken at ${result.broken_at}`);
               } catch {
                 setChain("Could not verify the chain");
               }

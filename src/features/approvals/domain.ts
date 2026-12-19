@@ -6,6 +6,7 @@ export interface PendingTask {
   version: number;
   request_type: string;
   requester_employee_id: string;
+  requester_name: string;
   subject_employee_id: string | null;
   created_at: string;
 }

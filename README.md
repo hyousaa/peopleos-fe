@@ -1,28 +1,34 @@
 # PeopleOS — Frontend
 
-React frontend for the PeopleOS R1 demo, built for **WI-017**: the application
-shell and the three approval-critical screens. The backend lives in
+[![check](https://github.com/hyousaa/peopleos-fe/actions/workflows/check.yml/badge.svg)](https://github.com/hyousaa/peopleos-fe/actions/workflows/check.yml)
+
+React frontend for the PeopleOS R1 demonstration. The backend lives in
 [`hyousaa/peopleos-be`](https://github.com/hyousaa/peopleos-be); planning and
 delivery documents live in [`peopleos-dpp`](https://github.com/hyousaa/peopleos-dpp)
 and [`peopleos-sdf`](https://github.com/hyousaa/peopleos-sdf) and are never
-copied here.
+copied here. Screenshots from the running demo are in the
+[SDF assets](https://github.com/hyousaa/peopleos-sdf/tree/main/assets/screens).
 
-## What exists
+## Screens
 
-- Login (email, password, optional tenant slug for ambiguous emails) using the
-  backend's HttpOnly session cookie. Nothing is stored in `localStorage`.
-- App shell: 240 px rail (icons under 1024 px), header, content column capped at
-  1200 px, skip link and visible focus.
-- **Pending Approvals** (`/approvals`): queue table with working-day age, type
-  filter, empty and error states.
-- **Request Detail** (`/requests/:id?task=…`): payload, decision timeline,
-  approve/reject sidebar; conflict states for `409` and `403`.
-- **Workflow Configuration** (`/workflows`): definition/version list, ordered
-  step editor with move up/down, rule kinds `manager`, `role:<name>`,
-  `user:<uuid>`, version activation with the "running requests keep their pin"
-  confirmation.
-- Other rail entries render an explicit "planned in a later work item" page
-  instead of invented data.
+- **Login** — email, password, optional tenant slug for an ambiguous email; the
+  session is the backend's HttpOnly cookie and nothing is stored in the browser.
+- **Shell** — 240 px rail (icons under 1024 px), header with an unread-notification
+  bell, user menu, content column capped at 1200 px, skip link and visible focus.
+- **Pending Approvals** (`/approvals`) — queue with working-day age, type filter,
+  empty and error states.
+- **Request Detail** (`/requests/:id?task=…`) — payload, decision timeline,
+  approve/reject sidebar, `409`/`403` conflict states.
+- **Workflow Configuration** (`/workflows`) — definitions and versions, ordered
+  step editor with move up/down, the three rule kinds, activation confirmation.
+- **Dashboard** (`/dashboard`) — permission-driven sections; omitted sections are
+  not zero-filled.
+- **Employees** (`/employees`, `/employees/:id`) — scoped directory, detail, history
+  and the allow-listed change-request form.
+- **Leave** (`/leave`) — balances, request form, history and cancellation.
+- **Audit** (`/audit`) — filters, event table, before/after drawer; no write action.
+- **Roles** (`/roles`) — read-only permission matrix and effective access.
+- **Notifications** (`/notifications`) — own notifications with mark-read.
 
 ## Stack and layout
 
@@ -39,16 +45,20 @@ npm ci
 npm run dev          # http://localhost:5173, proxies /api to :8080
 ```
 
-The backend must be running with seeded data (`SEED_PASSWORD` from the backend
-`.env`). Demo users are `admin@acme.test`, `manager@acme.test`,
-`employee@acme.test`.
+The backend must be running with seeded data (`SEED_PASSWORD` from the backend).
+Demo users are `admin@acme.test`, `manager@acme.test`, `employee@acme.test`.
+The complete one-command paths live in the backend README and `DEMO.md`.
 
 ```bash
 npm run build        # tsc --noEmit && vite build
 npm run lint
-npm run test         # vitest
-npm run e2e          # playwright, needs the dev server (and a seeded backend for journeys)
+npm run test         # vitest, 14 tests
+npm run e2e          # playwright: login, five journeys, axe; needs the seeded stack
 ```
+
+The `e2e` CI job starts the backend from the sibling repository with a Postgres
+service, runs `vite preview` and executes the journeys against it. The fast
+`check` job runs typecheck, lint, unit tests, build and an image build.
 
 ## Auth and CSRF
 
@@ -59,9 +69,9 @@ CSRF token is used in R1; the residual risk is recorded in DEC-038.
 
 ## Limits
 
-- Playwright specs cover the login screen only until the seeded stack is wired
-  into a CI job; the three screens have component/unit coverage.
-- Browser history is not used for the request list; Pending Approvals is the
-  entry point in this work item.
-- No dark mode, no animation, no component library — deliberately, per the
-  design system's density rules.
+- No dark mode, no animation, no component library — deliberately, per the design
+  system's density rules.
+- Roles & Permissions is read-only in R1 (DEC-050); notifications are fetched on
+  load and after actions, not pushed.
+- No accessibility conformance claim; axe runs on login and approvals and a manual
+  keyboard pass is recorded, but there is no independent audit.

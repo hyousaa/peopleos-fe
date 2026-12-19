@@ -68,7 +68,7 @@ export function PendingApprovalsPage() {
             {visible.map((task) => (
               <tr key={task.id}>
                 <td>{requestTypeLabel(task.request_type)}</td>
-                <td className="mono">{task.requester_employee_id}</td>
+                <td>{task.requester_name}</td>
                 <td>{task.step_order}</td>
                 <td>{workingDaysBetween(new Date(task.created_at), new Date())}</td>
                 <td>

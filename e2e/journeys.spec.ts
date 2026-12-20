@@ -3,6 +3,19 @@ import { expect, test } from "@playwright/test";
 
 import { approve, login, myEmployee, password, pendingFor, workflowByName } from "./fixtures";
 
+let leaveInstance: string | null = null;
+
+test.afterEach(async ({ request }) => {
+  if (!leaveInstance) return;
+  const signedIn = await request.post("/api/v1/auth/login", {
+    data: { email: "employee@acme.test", password },
+  });
+  expect(signedIn.ok(), "leave cleanup login").toBeTruthy();
+  const cancelled = await request.post(`/api/v1/leaves/${leaveInstance}/cancel`);
+  expect([200, 404, 409].includes(cancelled.status()), `leave cleanup cancel: ${cancelled.status()}`).toBeTruthy();
+  leaveInstance = null;
+});
+
 test("J1 three roles sign in; a wrong password stays generic", async ({ page }) => {
   await page.goto("/login");
   const accessibility = await new AxeBuilder({ page }).analyze();
@@ -88,6 +101,7 @@ test("J4 leave approval debits the balance once", async ({ page }) => {
   });
   expect(submitted.status()).toBe(201);
   const instance = (await submitted.json()) as { id: string };
+  leaveInstance = instance.id;
 
   const afterSubmit = (await (await page.request.get("/api/v1/leaves/balances")).json()) as {
     data: Array<{ name: string; remaining: number }>;

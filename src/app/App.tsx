@@ -18,6 +18,7 @@ import { RequestListPage } from "../features/requests/RequestListPage";
 import { RolesPage } from "../features/roles/RolesPage";
 import { WorkflowConfigPage } from "../features/workflows/WorkflowConfigPage";
 import { EmptyState, Loading } from "../shared/components";
+import { ErrorBoundary } from "../shared/ErrorBoundary";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
@@ -59,6 +60,7 @@ export function App() {
 
   return (
     <Shell email={session.data!.email} roles={session.data!.roles.map((role) => role.name)}>
+      <ErrorBoundary key={location.pathname}>
       <Routes>
         <Route path="/" element={<Navigate to="/approvals" replace />} />
         <Route path="/approvals" element={<PendingApprovalsPage />} />
@@ -77,6 +79,7 @@ export function App() {
           element={<EmptyState title="Page not found" detail="The path does not match a screen in this work item." />}
         />
       </Routes>
+      </ErrorBoundary>
     </Shell>
   );
 }

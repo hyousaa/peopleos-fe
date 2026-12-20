@@ -27,7 +27,7 @@ copied here. Screenshots from the running demo are in the
   and the allow-listed change-request form.
 - **Leave** (`/leave`) — balances, request form, history and cancellation.
 - **Audit** (`/audit`) — filters, event table, before/after drawer; no write action.
-- **Roles** (`/roles`) — read-only permission matrix and effective access.
+- **Roles** (`/roles`) — permission matrix; non-system roles can be created, renamed, deactivated, edited and deleted, while system roles stay read-only.
 - **Notifications** (`/notifications`) — own notifications with mark-read.
 
 ## Stack and layout
@@ -52,8 +52,8 @@ The complete one-command paths live in the backend README and `DEMO.md`.
 ```bash
 npm run build        # tsc --noEmit && vite build
 npm run lint
-npm run test         # vitest, 14 tests
-npm run e2e          # playwright: login, five journeys, axe; needs the seeded stack
+npm run test         # vitest unit and component tests
+npm run e2e          # playwright: login, seven journeys, accessibility sweep; needs the seeded stack
 ```
 
 The `e2e` CI job starts the backend from the sibling repository with a Postgres
@@ -71,7 +71,9 @@ CSRF token is used in R1; the residual risk is recorded in DEC-038.
 
 - No dark mode, no animation, no component library — deliberately, per the design
   system's density rules.
-- Roles & Permissions is read-only in R1 (DEC-050); notifications are fetched on
-  load and after actions, not pushed.
-- No accessibility conformance claim; axe runs on login and approvals and a manual
-  keyboard pass is recorded, but there is no independent audit.
+- Role creation and editing cover non-system roles only; system roles are seeded and
+  read-only. The role journey removes the role it creates, so the suite can run twice
+  against the same database. Notifications are fetched on load and after actions, not
+  pushed.
+- No accessibility conformance claim; axe runs on login and every main screen, and a
+  manual keyboard pass is recorded, but there is no independent audit.
